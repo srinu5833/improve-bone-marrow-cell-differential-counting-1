@@ -1,0 +1,24 @@
+import torch
+import torch.nn as nn
+
+class DualAttention(nn.Module):
+    def __init__(self, in_dim):
+        super(DualAttention, self).__init__()
+        self.channel_att = nn.Sequential(
+            nn.Linear(in_dim, in_dim // 2),
+            nn.ReLU(),
+            nn.Linear(in_dim // 2, in_dim),
+            nn.Sigmoid()
+        )
+        self.spatial_att = nn.Conv2d(1, 1, kernel_size=7, padding=3)
+
+    def forward(self, x):
+        # Channel attention
+        avg_pool = torch.mean(x, dim=2)
+        channel_weight = self.channel_att(avg_pool)
+        x = x * channel_weight.unsqueeze(2)
+
+        # Spatial attention
+        spatial_weight = torch.sigmoid(self.spatial_att(x.unsqueeze(1)))
+        x = x * spatial_weight.squeeze(1)
+        return x
